@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工地安全隐患大排查</title>
+<meta name="claude:search" content="一款点击找茬小游戏：在一张插画风格的建筑工地场景里，限时找出8处安全隐患，比如没戴安全帽、高处作业没系安全带、吊物下方站人、洞口没有盖板。找到后会弹出隐患说明和正确做法，可用提示，点错扣时间，结束后给出评级和全部隐患讲解。适合安全生产月、安全教育培训的互动小游戏。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#12324f,#0b1c2c);--panel:light-dark(#ffffff,#152a3f);--ink:light-dark(#14212e,#e8eef4);--soft:light-dark(#5b6b7a,#9fb0c0);--y:#ffc400;--o:#ff7a1a;--red:#ff4d4f;--ok:#1fb36b;--line:light-dark(#e3e8ee,#24405a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1100px;margin:0 auto;padding:20px 16px 12px;color:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.05;font-weight:900;color:#fff}
+header h1 b{color:var(--y)}
+header p{margin:6px 0 0;color:#b9cadb;font-size:15px}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:6px 12px;min-height:44px;display:flex;align-items:center;gap:6px;font-size:15px}
+.chip strong{font-size:20px;color:var(--y);font-variant-numeric:tabular-nums}
+.chip.warn strong{color:var(--red)}
+#hintBtn{background:var(--y);color:#14212e}
+#hintBtn:disabled{opacity:.45;cursor:default}
+</style>
+<header>
+  <div>
+    <h1>工地安全<b>隐患大排查</b></h1>
+    <p>这片工地藏着 8 处安全隐患，限时 90 秒，你能全部揪出来吗？</p>
+  </div>
+  <div class="hud">
+    <div class="chip">已找到 <strong id="cnt">0/8</strong></div>
+    <div class="chip" id="timeChip">剩余 <strong id="time">90</strong> 秒</div>
+    <button id="hintBtn" type="button">提示 ×3</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:0 16px 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 300px}}
+.stage{position:relative;background:#cfe8f7;border-radius:18px;overflow:hidden;border:6px solid var(--y);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stage::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;z-index:2;background:repeating-linear-gradient(-45deg,#14212e 0 12px,var(--y) 12px 24px)}
+#scene{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation;user-select:none}
+.toast{position:absolute;left:50%;top:18px;transform:translate(-50%,-20px);opacity:0;transition:.25s;background:var(--panel);color:var(--ink);border-radius:14px;padding:10px 14px;width:min(92%,460px);box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;border-left:6px solid var(--ok);z-index:3}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast b{display:block;font-size:16px}
+.toast span{font-size:14px;color:var(--soft)}
+.overlay{position:absolute;inset:0;z-index:5;background:rgba(10,28,44,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:22px;max-width:440px;width:100%;text-align:center;max-height:100%;overflow:auto}
+.card h2{margin:0 0 8px;font-size:clamp(22px,4vw,30px);line-height:1.15}
+.card p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.card ul{text-align:left;margin:0 0 16px;padding-left:20px;font-size:15px}
+.go{background:var(--o);color:#fff;font-size:18px;padding:0 28px}
+.stars{font-size:38px;letter-spacing:6px;color:var(--y);line-height:1.2}
+.note{font-size:13px;color:#b9cadb;margin:8px 2px 0}
+</style>
+<div style="display:contents">
+<main>
+  <section>
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 800 520" role="img" aria-label="建筑工地插画场景"></svg>
+      <div class="toast" id="toast"><b id="tTitle"></b><span id="tText"></span></div>
+      <div class="overlay" id="startOv">
+        <div class="card">
+          <h2>安全员，上岗啦！</h2>
+          <p>点击画面中有安全隐患的地方。</p>
+          <ul>
+            <li>共 8 处隐患，限时 90 秒</li>
+            <li>点错一次扣 3 秒，别乱点哦</li>
+            <li>卡住了可以用提示，一共 3 次</li>
+          </ul>
+          <button class="go" id="startBtn" type="button">开始排查</button>
+        </div>
+      </div>
+      <div class="overlay" id="endOv" hidden>
+        <div class="card">
+          <div class="stars" id="stars"></div>
+          <h2 id="endTitle"></h2>
+          <p id="endText"></p>
+          <button class="go" id="againBtn" type="button">再来一局</button>
+        </div>
+      </div>
+    </div>
+    <p class="note">场景为示意插画，隐患与做法依据施工现场通用安全要求整理。</p>
+  </section>
+
+<style>
+aside{background:var(--panel);border-radius:18px;padding:16px;align-self:start}
+aside h3{margin:0 0 10px;font-size:18px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#list li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--soft)}
+#list li b{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+#list li i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;display:inline-grid;place-items:center;font-size:13px;flex:none}
+#list li.miss i{background:var(--red)}
+#list .empty{border-style:dashed;text-align:center}
+</style>
+  <aside>
+    <h3>排查记录</h3>
+    <ul id="list"><li class="empty">还没找到隐患，开始在画面里找找吧。</li></ul>
+  </aside>
+</main>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('scene');
+
+/* ---------- 隐患数据 ---------- */
+const H=[
+ {id:'helmet',hit:[[180,452,40]],t:'未戴安全帽',d:'进入施工现场必须正确佩戴安全帽，并系紧下颏带。'},
+ {id:'belt',hit:[[80,208,38]],t:'高处作业未系安全带',d:'2 米以上高处作业必须系好安全带，并遵守"高挂低用"。'},
+ {id:'rail',hit:[[388,222,42]],t:'楼层临边缺少防护栏杆',d:'楼层临边须设置两道防护栏杆和挡脚板，并挂设安全网。'},
+ {id:'hole',hit:[[420,490,40]],t:'地面洞口无盖板、无警示',d:'洞口应用牢固盖板封严，周边设防护栏杆和警示标志。'},
+ {id:'crane',hit:[[540,460,40],[540,246,38]],t:'吊物下方站人',d:'起重吊装时，吊物下方和作业半径内严禁站人或通行。'},
+ {id:'bricks',hit:[[642,440,44]],t:'材料堆放过高、倾斜不稳',d:'材料应分类码放整齐，限高堆放，防止倒塌伤人。'},
+ {id:'wire',hit:[[748,488,42]],t:'电线拖地泡水、配电箱敞开',d:'临时用电须架空或埋地敷设，配电箱上锁防雨，做到"一机一闸一漏"。'},
+ {id:'smoke',hit:[[52,462,40]],t:'气瓶旁吸烟',d:'施工现场禁止吸烟，气瓶等易燃易爆物品附近严禁明火。'}
+];
+const TOTAL=90;
+let S={phase:'ready',found:[],time:TOTAL,hints:3};
+
+/* ---------- 画图工具 ---------- */
+const el=(tag,a,parent=svg)=>{const n=document.createElementNS(NS,tag);for(const k in a)n.setAttribute(k,a[k]);parent.appendChild(n);return n};
+const g=(parent=svg)=>el('g',{},parent);
+
+function worker(x,y,o={}){
+  const w=g(layer);
+  if(o.belt){ // 安全带挂绳
+    el('path',{d:`M${x+6} ${y-40} Q ${x+22} ${y-60} ${o.anchor} ${y-66}`,fill:'none',stroke:'#d62f2f','stroke-width':2.5},w);
+  }
+  el('rect',{x:x-7,y:y-22,width:6,height:22,rx:2,fill:'#2b4a7a'},w);
+  el('rect',{x:x+1,y:y-22,width:6,height:22,rx:2,fill:'#2b4a7a'},w);
+  el('rect',{x:x-9,y:y-2,width:8,height:4,rx:1,fill:'#3a2a1a'},w);
+  el('rect',{x:x+1,y:y-2,width:8,height:4,rx:1,fill:'#3a2a1a'},w);
+  const arm=o.arm||'down';
+  el('line',{x1:x-8,y1:y-40,x2:x-15,y2:y-24,stroke:'#2b4a7a','stroke-width':5,'stroke-linecap':'round'},w);
+  if(arm==='mouth') el('line',{x1:x+8,y1:y-40,x2:x+5,y2:y-50,stroke:'#2b4a7a','stroke-width':5,'stroke-linecap':'round'},w);
+  else if(arm==='up') el('line',{x1:x+8,y1:y-40,x2:x+16,y2:y-56,stroke:'#2b4a7a','stroke-width':5,'stroke-linecap':'round'},w);
+  else el('line',{x1:x+8,y1:y-40,x2:x+15,y2:y-24,stroke:'#2b4a7a','stroke-width':5,'stroke-linecap':'round'},w);
+  el('rect',{x:x-9,y:y-45,width:18,height:25,rx:4,fill:'#ff7a1a'},w);
+  el('rect',{x:x-9,y:y-35,width:18,height:3,fill:'#e8eef2'},w);
+  if(o.belt){
+    el('line',{x1:x-9,y1:y-44,x2:x+9,y2:y-24,stroke:'#d62f2f','stroke-width':2.5},w);
+    el('line',{x1:x+9,y1:y-44,x2:x-9,y2:y-24,stroke:'#d62f2f','stroke-width':2.5},w);
+  }
+  el('circle',{cx:x,cy:y-53,r:8,fill:'#f1c7a0'},w);
+  if(o.helmet===false){
+    el('path',{d:`M${x-8} ${y-54} a8 8 0 0 1 16 0 q-4 -3 -8 -2 q-4 -1 -8 2z`,fill:'#2a2018'},w);
+  }else{
+    el('path',{d:`M${x-10} ${y-55} a10 9 0 0 1 20 0z`,fill:o.helmet||'#ffc400'},w);
+    el('rect',{x:x-12,y:y-56,width:24,height:3,rx:1.5,fill:o.helmet||'#ffc400'},w);
+  }
+  if(o.cig){
+    el('line',{x1:x+5,y1:y-50,x2:x+12,y2:y-51,stroke:'#fff','stroke-width':2.5},w);
+    el('circle',{cx:x+12.5,cy:y-51,r:1.6,fill:'#ff5a1f'},w);
+    el('path',{d:`M${x+13} ${y-54} q4 -6 0 -10 q-4 -5 1 -10`,fill:'none',stroke:'#9aa6b1','stroke-width':2,'stroke-linecap':'round',opacity:.8},w);
+  }
+  return w;
+}
+
+/* ---------- 场景 ---------- */
+const layer=g();
+// 天空 / 远景
+el('rect',{x:0,y:0,width:800,height:400,fill:'#cfe8f7'},layer);
+el('circle',{cx:110,cy:70,r:28,fill:'#fff3c4'},layer);
+[[300,90],[520,120]].forEach(([x,y])=>{const c=g(layer);[[0,0,22],[22,-8,26],[48,0,20]].forEach(([dx,dy,r])=>el('circle',{cx:x+dx,cy:y+dy,r,fill:'#fff'},c))});
+el('path',{d:'M0 400 L0 340 L60 320 L90 345 L150 300 L210 340 L800 340 L800 400Z',fill:'#b4d3a6',opacity:.6},layer);
+// 地面
+el('rect',{x:0,y:400,width:800,height:120,fill:'#c9a57a'},layer);
+el('rect',{x:0,y:400,width:800,height:6,fill:'#b18d63'},layer);
+for(let i=0;i<14;i++) el('ellipse',{cx:30+i*58,cy:420+(i%3)*30,rx:6,ry:2,fill:'#b18d63'},layer);
+
+// 塔吊
+const cr=g(layer);
+for(let yy=60;yy<400;yy+=20){
+  el('line',{x1:712,y1:yy,x2:732,y2:yy+20,stroke:'#e0a800','stroke-width':2},cr);
+  el('line',{x1:732,y1:yy,x2:712,y2:yy+20,stroke:'#e0a800','stroke-width':2},cr);
+}
+el('rect',{x:710,y:60,width:4,height:345,fill:'#f0b400'},cr);
+el('rect',{x:730,y:60,width:4,height:345,fill:'#f0b400'},cr);
+el('rect',{x:300,y:52,width:500,height:8,fill:'#f0b400'},cr);
+el('rect',{x:300,y:44,width:500,height:3,fill:'#f0b400'},cr);
+for(let xx=300;xx<800;xx+=20) el('line',{x1:xx,y1:47,x2:xx+10,y2:52,stroke:'#e0a800','stroke-width':2},cr);
+el('path',{d:'M722 20 L722 44 M722 20 L320 46 M722 20 L790 44',stroke:'#7a6a3a','stroke-width':1.5,fill:'none'},cr);
+el('rect',{x:700,y:62,width:44,height:26,rx:3,fill:'#14212e'},cr);
+el('rect',{x:706,y:66,width:16,height:12,fill:'#7fc1e6'},cr);
+el('rect',{x:530,y:60,width:20,height:8,fill:'#14212e'},cr);
+el('line',{x1:540,y1:68,x2:540,y2:226,stroke:'#333','stroke-width':2},cr);
+el('path',{d:'M540 226 L512 236 M540 226 L568 236',stroke:'#333','stroke-width':1.5},cr);
+el('rect',{x:508,y:236,width:64,height:6,fill:'#7a5a36'},cr);
+for(let r=0;r<3;r++)for(let c=0;c<4;c++) el('rect',{x:510+c*15+(r%2)*4,y:242+r*7,width:14,height:6,fill:'#c4553a',stroke:'#8e3a26','stroke-width':.8},cr);
+
+// 在建楼体
+const b=g(layer);
+[130,230,330,430].forEach(x=>el('rect',{x,y:160,width:12,height:240,fill:'#a9b2ba'},b));
+[[320],[240],[160]].forEach(([y])=>el('rect',{x:128,y,width:316,height:10,fill:'#8d979f'},b));
+for(let x=140;x<440;x+=14) el('line',{x1:x,y1:160,x2:x,y2:140,stroke:'#6b4a35','stroke-width':2},b); // 钢筋
+// 栏杆（240层右段缺失）
+const rail=(x1,x2,y)=>{
+  el('line',{x1,y1:y-12,x2,y2:y-12,stroke:'#d62f2f','stroke-width':3},b);
+  el('line',{x1,y1:y-24,x2,y2:y-24,stroke:'#d62f2f','stroke-width':3},b);
+  for(let x=x1;x<=x2;x+=30) el('line',{x1:x,y1:y,x2:x,y2:y-26,stroke:'#fff','stroke-width':3},b);
+};
+rail(132,442,320); rail(132,330,240); rail(132,442,160);
+// 楼内网
+el('rect',{x:142,y:330,width:288,height:70,fill:'#2f7a4f',opacity:.25},b);
+
+// 脚手架
+const sc=g(layer);
+[45,115].forEach(x=>el('rect',{x,y:130,width:5,height:275,fill:'#5d6b78'},sc));
+[320,240,160].forEach(y=>el('rect',{x:42,y,width:80,height:6,fill:'#8b6a3e'},sc));
+for(let y=160;y<400;y+=80) el('line',{x1:47,y1:y+6,x2:117,y2:y+80,stroke:'#5d6b78','stroke-width':2},sc);
+
+// 人物
+worker(80,320,{belt:true,anchor:115});  // 系了安全带（安全）
+worker(80,240,{});                       // 隐患：未系安全带
+worker(200,160,{helmet:'#ffffff'});      // 楼顶，安全
+worker(262,240,{arm:'up'});              // 楼层作业，安全
+worker(52,500,{cig:true,arm:'mouth',helmet:'#ffffff'}); // 隐患：吸烟
+// 气瓶
+[[14,'#2b6cc4'],[28,'#d62f2f']].forEach(([x,c])=>{el('rect',{x,y:448,width:12,height:52,rx:5,fill:c},layer);el('rect',{x:x+3,y:442,width:6,height:7,fill:'#555'},layer)});
+worker(180,500,{helmet:false});          // 隐患：未戴安全帽
+worker(300,500,{helmet:'#2b6cc4',arm:'up'}); // 安全
+// 洞口
+el('ellipse',{cx:420,cy:492,rx:34,ry:11,fill:'#2b1d12'},layer);
+el('ellipse',{cx:420,cy:490,rx:34,ry:9,fill:'#1a110a'},layer);
+worker(540,500,{});                      // 隐患：吊物下站人
+// 砖堆
+const br=el('g',{transform:'rotate(7 642 500)'},layer);
+for(let r=0;r<9;r++)for(let c=0;c<3;c++) el('rect',{x:612+c*20+(r%2?6:0),y:488-r*13,width:19,height:12,fill:'#c4553a',stroke:'#8e3a26','stroke-width':1},br);
+el('rect',{x:606,y:500,width:76,height:6,fill:'#7a5a36'},layer);
+// 配电箱 + 电线 + 水坑
+el('ellipse',{cx:735,cy:500,rx:40,ry:9,fill:'#6fa9cf',opacity:.85},layer);
+el('rect',{x:756,y:428,width:34,height:44,rx:3,fill:'#9aa6b1'},layer);
+el('rect',{x:760,y:432,width:26,height:36,fill:'#f2f2f2'},layer);
+el('path',{d:'M756 428 L740 434 L740 476 L756 472Z',fill:'#c3ccd4'},layer);
+el('path',{d:'M768 468 C 760 495, 720 480, 712 505 M776 468 C 770 500, 740 510, 700 498',fill:'none',stroke:'#14212e','stroke-width':3},layer);
+el('path',{d:'M773 445 l-5 8 h5 l-4 9',fill:'none',stroke:'#ffc400','stroke-width':2},layer);
+
+// 标记层
+const marks=g();
+
+/* ---------- 交互 ---------- */
+const $=id=>document.getElementById(id);
+const toast=$('toast');let tt;
+function show(title,text,ok=true){
+  $('tTitle').textContent=title;$('tText').textContent=text;
+  toast.style.borderLeftColor=ok?'var(--ok)':'var(--red)';
+  toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),2600);
+}
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+
+function drawMarks(){
+  marks.innerHTML='';
+  S.found.forEach(id=>{
+    const h=H.find(x=>x.id===id),[x,y,r]=h.hit[0];
+    el('circle',{cx:x,cy:y,r,fill:'rgba(31,179,107,.15)',stroke:'#1fb36b','stroke-width':4},marks);
+    el('circle',{cx:x+r*.7,cy:y-r*.7,r:11,fill:'#1fb36b'},marks);
+    const t=el('text',{x:x+r*.7,y:y-r*.7+4.5,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#fff'},marks);
+    t.textContent=S.found.indexOf(id)+1;
+  });
+}
+function renderList(end=false){
+  const L=$('list');
+  const items=S.found.map((id,i)=>{const h=H.find(x=>x.id===id);return {h,n:i+1,miss:false}});
+  if(end) H.filter(h=>!S.found.includes(h.id)).forEach(h=>items.push({h,n:'!',miss:true}));
+  L.innerHTML=items.length?items.map(({h,n,miss})=>`<li class="${miss?'miss':''}"><b><i>${n}</i>${h.t}${miss?'（漏掉了）':''}</b>${h.d}</li>`).join(''):'<li class="empty">还没找到隐患，开始在画面里找找吧。</li>';
+}
+function hud(){
+  $('cnt').textContent=`${S.found.length}/${H.length}`;
+  $('time').textContent=Math.max(0,Math.ceil(S.time));
+  $('timeChip').classList.toggle('warn',S.time<=15);
+  $('hintBtn').textContent=`提示 ×${S.hints}`;
+  $('hintBtn').disabled=S.phase!=='play'||S.hints<=0;
+}
+function save(){window.claude?.hot?.snapshot?.(()=>S)}
+
+svg.addEventListener('click',e=>{
+  if(S.phase!=='play')return;
+  const p=svgPt(e);
+  const h=H.find(h=>!S.found.includes(h.id)&&h.hit.some(([x,y,r])=>(p.x-x)**2+(p.y-y)**2<=r*r));
+  if(h){
+    S.found.push(h.id);drawMarks();renderList();show('✔ '+h.t,h.d,true);
+    if(S.found.length===H.length) finish();
+  }else if(!H.some(h=>h.hit.some(([x,y,r])=>(p.x-x)**2+(p.y-y)**2<=r*r))){
+    S.time-=3;
+    const m=g(marks);
+    el('path',{d:`M${p.x-10} ${p.y-10} L${p.x+10} ${p.y+10} M${p.x+10} ${p.y-10} L${p.x-10} ${p.y+10}`,stroke:'#ff4d4f','stroke-width':5,'stroke-linecap':'round'},m);
+    const t=el('text',{x:p.x,y:p.y-16,'text-anchor':'middle','font-size':16,'font-weight':900,fill:'#ff4d4f'},m);t.textContent='-3秒';
+    setTimeout(()=>m.remove(),700);
+    if(S.time<=0) finish();
+  }
+  hud();save();
+});
+
+$('hintBtn').addEventListener('click',()=>{
+  if(S.phase!=='play'||S.hints<=0)return;
+  const left=H.filter(h=>!S.found.includes(h.id));if(!left.length)return;
+  const h=left[Math.floor(Math.random()*left.length)],[x,y,r]=h.hit[0];
+  S.hints--;
+  const c=el('circle',{cx:x,cy:y,r:r+30,fill:'none',stroke:'#ffc400','stroke-width':5,'stroke-dasharray':'10 8'},marks);
+  c.animate?.([{r:r+40,opacity:1},{r:r+10,opacity:.4}],{duration:700,iterations:2});
+  setTimeout(()=>c.remove(),1500);
+  show('提示','看看黄色圈出来的这一片……',true);
+  hud();save();
+});
+
+let timer;
+function tick(){
+  if(S.phase!=='play')return;
+  S.time-=.25;
+  if(S.time<=0){S.time=0;finish()}
+  hud();
+}
+function play(){
+  S.phase='play';$('startOv').hidden=true;$('endOv').hidden=true;
+  clearInterval(timer);timer=setInterval(tick,250);
+  hud();
+}
+function finish(){
+  S.phase='end';clearInterval(timer);
+  const n=S.found.length,all=n===H.length,left=Math.ceil(S.time);
+  let stars=all?(left>=30?3:2):(n>=5?1:0);
+  const titles=['再练练，安全无小事','见习安全员','合格安全员','金牌安全总监'];
+  $('stars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('endTitle').textContent=titles[stars];
+  $('endText').textContent=all?`8 处隐患全部排查完毕，还剩 ${left} 秒！右侧（手机在下方）可以看每条隐患的正确做法。`:`时间到！你找到了 ${n} 处隐患，漏掉的已用红色标出，快看看是哪些。`;
+  renderList(true);hud();save();
+  setTimeout(()=>{$('endOv').hidden=false},all?900:300);
+}
+function reset(){S={phase:'ready',found:[],time:TOTAL,hints:3};drawMarks();renderList();hud();play()}
+
+$('startBtn').addEventListener('click',play);
+$('againBtn').addEventListener('click',reset);
+
+function start(d){
+  if(d&&Array.isArray(d.found)){S={...S,...d}}
+  drawMarks();renderList(S.phase==='end');hud();
+  if(S.phase==='play'){$('startOv').hidden=true;play()}
+  else if(S.phase==='end'){$('startOv').hidden=true;finish()}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
